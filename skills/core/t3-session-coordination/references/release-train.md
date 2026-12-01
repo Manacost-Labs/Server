@@ -12,6 +12,9 @@ skips itself unless newer than production and staged after the last manual promo
 `Retry main Quality once` re-runs the failed jobs of a failed first attempt on main, then
 waits up to 10 min for the exact-SHA staging record; it never deploys itself and fails with an
 explicit error if staging did not follow (then dispatch Deploy staging for that SHA by hand).
+Verified live: a re-run started with `GITHUB_TOKEN` does trigger the `workflow_run` staging.
+Deploy staging first cancels automatic admin-performance runs of the outgoing revision (their
+load made the staging smoke check return 503) and refuses to deploy if they do not stop.
 
 Merge → live: 25 min median when a coordinator dispatched promotions; 9–10 min with
 auto-promotion; ~6 min after parallel checks and no repeated gates (Quality ~4.5 min,
@@ -41,7 +44,8 @@ Do not read the deployed SHA from a `workflow_run`/`workflow_dispatch` run's `he
 
 - `Could not setup wp-cli` / `wp: command not found` (download; fixed by retrying install).
 - packagist security-advisories HTTP 502 in `quality-audit`.
-- editor-ai `waitForFocusReturn` timeout; card-changes "overlap 1 of 4"; WebKit internal error.
+- editor-ai `waitForFocusReturn` timeout; card-changes "overlap 1 of 4" or login `waitForURL`
+  90 s timeout; WebKit internal error.
 - Admin performance article-save p95 over budget with a normal median (shared host noise).
 - A new npm advisory can turn `npm audit --audit-level=high` red for every PR at once: fix the
   lockfile in one small PR, merge it first, then ask sessions to update their branches.
@@ -57,4 +61,6 @@ Do not read the deployed SHA from a `workflow_run`/`workflow_dispatch` run's `he
 - Parallel matrix jobs multiply setup downloads: make each download retry and verify a
   pinned checksum.
 - One self-hosted runner serializes staging, measurement and production: give long
-  non-gating jobs (performance measurement) their own runner label.
+  non-gating jobs (performance measurement) their own runner label, and then stop them
+  before replacing the environment they measure (steps must use `!cancelled()`, not
+  `always()`, or cancellation does not stop them).

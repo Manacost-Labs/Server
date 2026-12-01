@@ -221,6 +221,7 @@ available:
   - engineering/superpowers/writing-plans
   - engineering/superpowers/requesting-code-review
   - engineering/mattpocock/grill-with-docs
+  - core/t3-session-coordination
 
 guardrails:
   - load-only-the-smallest-relevant-set

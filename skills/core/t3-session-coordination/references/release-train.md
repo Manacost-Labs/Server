@@ -9,10 +9,13 @@ at hand; verify every command against the current workflows before relying on it
 deploys the exact Quality `head_sha`, records an exact-SHA staging deployment) →
 `Promote production` (dispatched automatically by staging; deploys only a staging-verified SHA,
 skips itself unless newer than production and staged after the last manual promotion).
-`Retry main Quality once` re-runs a failed first attempt on main.
+`Retry main Quality once` re-runs the failed jobs of a failed first attempt on main, then
+waits up to 10 min for the exact-SHA staging record; it never deploys itself and fails with an
+explicit error if staging did not follow (then dispatch Deploy staging for that SHA by hand).
 
-Merge → live was 25 min (median, coordinator-dispatched), 9–10 min after auto-promotion, and
-the target after parallel checks is 6–7 min.
+Merge → live: 25 min median when a coordinator dispatched promotions; 9–10 min with
+auto-promotion; ~6 min after parallel checks and no repeated gates (Quality ~4.5 min,
+staging ~20 s, production ~1 min). One slow suite still stretches Quality: watch it.
 
 ## Where the truth is
 

@@ -1,0 +1,5 @@
+id: core/t3-session-coordination
+name: t3-session-coordination
+namespace: core
+status: canonical
+provenance: inventory/sources.tsv

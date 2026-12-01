@@ -42,6 +42,7 @@ data/scraper-debugger	data	skills/data/scraper-debugger/SKILL.md	1	1	canonical
 data/scraper-regression	data	skills/data/scraper-regression/SKILL.md	1	1	canonical
 data/site-profile-engineer	data	skills/data/site-profile-engineer/SKILL.md	1	1	canonical
 data/systematic-debugging	data	skills/data/systematic-debugging/SKILL.md	1	1	canonical
+core/t3-session-coordination	core	skills/core/t3-session-coordination/SKILL.md	0	1	canonical
 data/test-driven-development	data	skills/data/test-driven-development/SKILL.md	1	1	canonical
 content/tools	content	skills/content/tools/SKILL.md	1	1	canonical
 wordpress/turnstile-spin	wordpress	skills/wordpress/turnstile-spin/SKILL.md	6	1	canonical

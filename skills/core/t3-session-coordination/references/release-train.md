@@ -9,7 +9,8 @@ at hand; verify every command against the current workflows before relying on it
 deploys the exact Quality `head_sha`, records an exact-SHA staging deployment) →
 `Promote production` (dispatched automatically by staging; deploys only a staging-verified SHA,
 skips itself unless newer than production and staged after the last manual promotion).
-`Retry main Quality once` re-runs the failed jobs of a failed first attempt on main, then
+`Retry main Quality once` (despite the name, up to two re-runs: attempts 1 and 2; stale
+events are skipped) re-runs the failed jobs of a failed attempt on main, then
 waits up to 10 min for the exact-SHA staging record; it never deploys itself and fails with an
 explicit error if staging did not follow (then dispatch Deploy staging for that SHA by hand).
 Verified live: a re-run started with `GITHUB_TOKEN` does trigger the `workflow_run` staging.
@@ -17,8 +18,9 @@ Deploy staging first cancels automatic admin-performance runs of the outgoing re
 load made the staging smoke check return 503) and refuses to deploy if they do not stop.
 
 Merge → live: 25 min median when a coordinator dispatched promotions; 9–10 min with
-auto-promotion; ~6 min after parallel checks and no repeated gates (Quality ~4.5 min,
-staging ~20 s, production ~1 min). One slow suite still stretches Quality: watch it.
+auto-promotion; ~4–5 min after parallel checks, sharded visual tests and no repeated gates
+(Quality ~3.5 min, staging ~30 s, production ~1 min; measured 4 min 11 s on 8fbd2665).
+Flaky suites, not the pipeline, are now the main source of delay.
 
 ## Where the truth is
 
@@ -59,7 +61,10 @@ Do not read the deployed SHA from a `workflow_run`/`workflow_dispatch` run's `he
 - `gh run rerun --failed` is refused while any job of the run is still running.
 - Old local `gh` lacks `--event/--status` on `gh run list`, and `attempt` in `--json`.
 - Parallel matrix jobs multiply setup downloads: make each download retry and verify a
-  pinned checksum.
+  pinned checksum, and install host browsers (`playwright install --with-deps`, apt) only in
+  suites that drive a browser on the runner.
+- Parallel `make -j` widens timing races in tests (e.g. connecting as soon as a unix socket
+  file exists, before the server listens): retry the connect until a deadline.
 - One self-hosted runner serializes staging, measurement and production: give long
   non-gating jobs (performance measurement) their own runner label, and then stop them
   before replacing the environment they measure (steps must use `!cancelled()`, not

@@ -1,0 +1,32 @@
+[Unit]
+Description=Read-only card media origin
+Wants=hs-cards-renders-s3.service
+After=hs-cards-renders-s3.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+User=www-data
+Group=www-data
+RuntimeDirectory=hs-render-origin
+RuntimeDirectoryMode=0750
+ExecStartPre=/usr/bin/mountpoint -q /srv/hs-cards/renders-s3
+ExecStartPre=/usr/sbin/nginx -t -e stderr -p /run/hs-render-origin/ -c /etc/hs-render-origin/nginx.conf
+ExecStart=/usr/sbin/nginx -e stderr -p /run/hs-render-origin/ -c /etc/hs-render-origin/nginx.conf -g "daemon off;"
+KillSignal=SIGQUIT
+TimeoutStopSec=20s
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32
+
+[Install]
+WantedBy=multi-user.target

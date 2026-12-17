@@ -10,7 +10,7 @@ directory (0700), and a persistent state path. No URL input, cookies or secrets.
 
 For a trial use a fresh mktemp -d directory. Requires Python 3, curl with
 header output, systemctl, readable nginx logs, /proc, and server local time.
-Use OpenBot once per 2 minutes with no overlap. Relay alert transitions
+Use OpenBot once per 3 minutes with no overlap. Relay alert transitions
 and recovery only. Missing JSON, nonzero without JSON or a missed check
 is a monitor failure, never an all-clear. Exit 1 with alerts means investigate.
 Disable the OpenBot routine to roll back. No nginx reload or app writes.

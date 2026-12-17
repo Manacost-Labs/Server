@@ -100,13 +100,13 @@ def assess(history, rows, logs, stuck):
     return alerts, stats
 
 
-def transition(previous, alerts):
+def transition(previous, alerts, stats):
     active = {item.split("=")[0] for item in alerts}
     for key in previous:
         host = key.split(":")[0]
         if host + ":coverage" in active and key == host + ":5xx":
             active.add(key)
-        if key.endswith(":p95") and host + ":probe" in active:
+        if key.endswith(":p95") and stats.get(host, [0])[0] < 20:
             active.add(key)
     return {"opened": sorted(active - previous), "closed": sorted(previous - active),
             "active": sorted(active)}
@@ -138,7 +138,7 @@ def main(state):
     tmp = state.with_suffix(".tmp")
     tmp.write_text(json.dumps(history))
     tmp.replace(state)
-    changes = transition(previous, alerts)
+    changes = transition(previous, alerts, stats)
     tmp.write_text(json.dumps(changes["active"]))
     tmp.replace(pending)
     print(json.dumps(dict(timestamp=now, alerts=alerts, changes=changes, samples_p95_ms=stats,

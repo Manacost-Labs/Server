@@ -35,7 +35,7 @@ class Watch(unittest.TestCase):
             path = Path(d) / "access"
             path.write_text('x [01/Jan/1970:00:05:01 +0000] "GET /" 200 1\n')
             self.assertEqual(recent(path, 303), (1, 0, True))
-            event = transition({"site:5xx"}, ["site:coverage"])
+            event = transition({"site:5xx"}, ["site:coverage"], {})
             self.assertEqual(event["closed"], [])
             self.assertIn("site:5xx", event["active"])
 
@@ -43,7 +43,17 @@ class Watch(unittest.TestCase):
         previous = set()
         events = []
         for n in (1, 2, 0):
-            change = transition(previous, [f"site:5xx={n}"] if n else [])
+            change = transition(previous, [f"site:5xx={n}"] if n else [], {})
             events.append((change["opened"], change["closed"]))
             previous = set(change["active"])
         self.assertEqual(events, [(["site:5xx"], []), ([], []), ([], ["site:5xx"])])
+
+    def test_p95_recovery(self):
+        previous = {"api:p95", "api:probe"}
+        for n in (1, 19, 20):
+            rows = {"api": {"ms": 1000}}
+            history = [(0, {"api": {"ms": 3500}})] + [(i, rows) for i in range(1, n)]
+            alerts, stats = assess(history, rows, {}, 0)
+            change = transition(previous, alerts, stats)
+            self.assertEqual("api:p95" in change["closed"], n == 20)
+            previous = set(change["active"])

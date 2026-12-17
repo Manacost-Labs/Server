@@ -1,0 +1,5 @@
+--- nginx.conf
++++ nginx.conf
+@@ -10 +10 @@
+-	multi_accept on;
++	multi_accept off;

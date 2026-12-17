@@ -29,3 +29,13 @@ This is a stall signal, not proof of deadlock. Short stalls and user-space
 loops can escape sampling. Inspect render timing and FPM status separately.
 Compare setup vs TTFB, cache state, request volume and errors before tuning.
 No raw request lines are returned or persisted.
+
+Use state.json as shown. Serialize probe, delivery and acknowledgement.
+Report changes.opened and changes.closed only when nonempty. Only after
+successful delivery, before the next observation, acknowledge that snapshot
+by appending --ack to the same command. This replaces state.ack with
+state.pending. Do not acknowledge missing JSON or failed delivery. Unsent
+changes repeat on the next observation if still active. Counts are not keys.
+A tail that does not reach five minutes back, including a newly rotated
+file, raises coverage and retains previous 5xx alerts until coverage returns.
+Worker exhaustion is independently sampled from the current error file only.

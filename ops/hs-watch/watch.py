@@ -50,7 +50,7 @@ def recent(path, now):
             if 0 <= now - stamps[stamp] < 300:
                 count += 1
                 errors += status.startswith(b"5")
-    return count, errors, bool(start and stamps and min(stamps.values()) > now-300)
+    return count, errors, not stamps or min(stamps.values()) > now-300
 
 
 def exhausted(path, now):
@@ -100,7 +100,25 @@ def assess(history, rows, logs, stuck):
     return alerts, stats
 
 
+def transition(previous, alerts):
+    active = {item.split("=")[0] for item in alerts}
+    for key in previous:
+        host = key.split(":")[0]
+        if host + ":coverage" in active and key == host + ":5xx":
+            active.add(key)
+        if key.endswith(":p95") and host + ":probe" in active:
+            active.add(key)
+    return {"opened": sorted(active - previous), "closed": sorted(previous - active),
+            "active": sorted(active)}
+
+
 def main(state):
+    ack = state.with_suffix(".ack")
+    pending = state.with_suffix(".pending")
+    if len(sys.argv) == 3 and sys.argv[2] == "--ack":
+        pending.replace(ack)
+        return 0
+    previous = set(json.loads(ack.read_text())) if ack.exists() else set()
     before = blocked()
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         future = [pool.submit(probe, x) for x in TARGETS]
@@ -120,9 +138,12 @@ def main(state):
     tmp = state.with_suffix(".tmp")
     tmp.write_text(json.dumps(history))
     tmp.replace(state)
-    print(json.dumps(dict(timestamp=now, alerts=alerts, samples_p95_ms=stats,
+    changes = transition(previous, alerts)
+    tmp.write_text(json.dumps(changes["active"]))
+    tmp.replace(pending)
+    print(json.dumps(dict(timestamp=now, alerts=alerts, changes=changes, samples_p95_ms=stats,
                           probes=rows, requests_errors_short=logs)))
-    return int(bool(alerts))
+    return int(bool(changes["active"]))
 
 
 if __name__ == "__main__":

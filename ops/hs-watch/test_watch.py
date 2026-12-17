@@ -2,7 +2,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from watch import assess, recent, exhausted
+from watch import assess, recent, exhausted, transition
 
 
 class Watch(unittest.TestCase):
@@ -29,3 +29,21 @@ class Watch(unittest.TestCase):
             now = time.mktime((2026, 12, 17, 11, 18, 30, 0, 0, -1))
             self.assertEqual(exhausted(path, now), 1)
             self.assertEqual(exhausted(path, now+300), 0)
+
+    def test_rotation(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "access"
+            path.write_text('x [01/Jan/1970:00:05:01 +0000] "GET /" 200 1\n')
+            self.assertEqual(recent(path, 303), (1, 0, True))
+            event = transition({"site:5xx"}, ["site:coverage"])
+            self.assertEqual(event["closed"], [])
+            self.assertIn("site:5xx", event["active"])
+
+    def test_alert_cycle(self):
+        previous = set()
+        events = []
+        for n in (1, 2, 0):
+            change = transition(previous, [f"site:5xx={n}"] if n else [])
+            events.append((change["opened"], change["closed"]))
+            previous = set(change["active"])
+        self.assertEqual(events, [(["site:5xx"], []), ([], []), ([], ["site:5xx"])])
